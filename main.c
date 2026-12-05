@@ -8,7 +8,7 @@
 #include "debug.h"
 #include "vm.h"
 
-static void repl() {
+static void repl(VM* vm) {
     char line[1024];
     for (;;) {
         printf("> ");
@@ -16,7 +16,7 @@ static void repl() {
             printf("\n");
             break;
         }
-        interpret(line);
+        interpret(vm, line);
     }
 }
 
@@ -48,10 +48,10 @@ static char* readFile(const char* path) {
     return buffer;
 }
 
-static void runFile(const char* path) {
-    char* source = readFile(path);
-    InterpretResult result = interpret(source);
-    free(source);
+static void runFile(VM* vm, const char* path) {
+    char* src = readFile(path);
+    InterpretResult result = interpret(vm, src);
+    free(src);
 
     if (result == INTERPRET_COMPILE_ERROR) exit(65);
     if (result == INTERPRET_RUNTIME_ERROR) exit(70);
@@ -62,9 +62,9 @@ int main(int argc, const char* argv[]) {
     initVirtualMachine(&vm);
 
     if (argc == 1) {
-        repl();
+        repl(&vm);
     } else if (argc == 2) {
-        runFile(argv[1]);
+        runFile(&vm, argv[1]);
     } else {
         fprintf(stderr, "Usage: neptunium [path]\n");
         exit(64);

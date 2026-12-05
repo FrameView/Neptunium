@@ -1,13 +1,18 @@
 #ifndef np_vm_h
 #define np_vm_h
 
+#include <stdio.h>
+
+#include "common.h"
+#include "compiler.h"
+#include "debug.h"
 #include "chunk.h"
 #include "value.h"
 
 #define STACK_MAX 256
 
 typedef struct {
-    Chunk* chunk;
+    Chunk* chk;
     uint8_t* ip;
     Value stack[STACK_MAX];
     Value* stackTop;
@@ -21,8 +26,8 @@ typedef enum {
 
 void initVirtualMachine(VM* vm);
 void freeVirtualMachine(VM* vm);
-InterpretResult interpret(const char* source);
-void push(VM* vm, Value value);
+InterpretResult interpret(VM* vm, const char* src);
+void push(VM* vm, Value val);
 Value pop(VM* vm);
 
 #endif

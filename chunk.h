@@ -1,6 +1,9 @@
 #ifndef np_chunk_h
 #define np_chunk_h
 
+#include <stdlib.h>
+
+#include "memory.h"
 #include "common.h"
 #include "value.h"
 
@@ -22,9 +25,9 @@ typedef struct {
     ValueArray constants;
 } Chunk;
 
-void initChunk(Chunk* chunk);
-void freeChunk(Chunk* chunk);
-void writeChunk(Chunk* chunk, uint8_t byte, int line);
-int addConstant(Chunk* chunk, Value value);
+void initChunk(Chunk* chk);
+void freeChunk(Chunk* chk);
+void writeChunk(Chunk* chk, uint8_t byte, int line);
+int addConstant(Chunk* chk, Value val);
 
 #endif

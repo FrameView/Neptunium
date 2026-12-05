@@ -1,6 +1,8 @@
 #ifndef np_memory_h
 #define np_memory_h
 
+#include <stdlib.h>
+
 #include "common.h"
 
 #define GROW_CAPACITY(capacity) \

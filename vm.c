@@ -1,8 +1,3 @@
-#include <stdio.h>
-
-#include "common.h"
-#include "compiler.h"
-#include "debug.h"
 #include "vm.h"
 
 static void resetStack(VM* vm) {
@@ -19,7 +14,7 @@ void freeVirtualMachine(VM* vm) {
 
 static InterpretResult run(VM* vm) {
     #define READ_BYTE() (*vm->ip++)
-    #define READ_CONSTANT() (vm->chunk->constants.values[READ_BYTE()])
+    #define READ_CONSTANT() (vm->chk->constants.values[READ_BYTE()])
     #define BINARY_OP(op) \
             do { \
                 double b = pop(vm); \
@@ -36,7 +31,7 @@ static InterpretResult run(VM* vm) {
                 printf(" ]");
             }
             printf("\n");
-            disassembleInstruction(vm->chunk, (int)(vm->ip - vm->chunk->code));
+            disassembleInstruction(vm->chk, (int)(vm->ip - vm->chk->code));
         #endif    
 
         uint8_t instruction;
@@ -62,13 +57,26 @@ static InterpretResult run(VM* vm) {
     #undef BINARY_OP
 }
 
-InterpretResult interpret(const char* source) {
-    compile(source);
-    return INTERPRET_OK;
+InterpretResult interpret(VM* vm, const char* src) {
+    Chunk chk;
+    initChunk(&chk);
+
+    if (!compile(&chk, src)) {
+        freeChunk(&chk);
+        return INTERPRET_COMPILE_ERROR;
+    }
+
+    vm->chk = &chk;
+    vm->ip = vm->chk->code;
+
+    InterpretResult result = run(vm);
+
+    freeChunk(&chk);
+    return result;
 }
 
-void push(VM* vm, Value value) {
-    *vm->stackTop = value;
+void push(VM* vm, Value val) {
+    *vm->stackTop = val;
     vm->stackTop++;
 }
 
