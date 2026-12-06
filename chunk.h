@@ -3,8 +3,8 @@
 
 #include <stdlib.h>
 
-#include "memory.h"
 #include "common.h"
+#include "memory.h"
 #include "value.h"
 
 typedef enum {

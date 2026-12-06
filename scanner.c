@@ -77,7 +77,7 @@ static Token makeToken(Scanner* snr, TokenType type) {
 
 static Token errorToken(Scanner* snr, const char* msg){
     Token tkn;
-    tkn.type = TOKEN_ERR;
+    tkn.type = TKN_ERR;
     tkn.start = msg;
     tkn.length = (int)strlen(msg);
     tkn.line = snr->line;
@@ -93,7 +93,7 @@ static Token string(Scanner* snr) {
     if (isAtEnd(snr)) return errorToken(snr, "Unterminated string.");
 
     advance(snr);
-    return makeToken(snr, TOKEN_STRING);
+    return makeToken(snr, TKN_STRING);
 }
 
 static Token number(Scanner* snr) {
@@ -104,7 +104,7 @@ static Token number(Scanner* snr) {
         while (isDigit(peek(snr))) advance(snr);
     }
 
-    return makeToken(snr, TOKEN_NUMBER);
+    return makeToken(snr, TKN_NUMBER);
 }
 
 static TokenType checkKeyword(Scanner* snr, int start, int length,
@@ -113,54 +113,54 @@ static TokenType checkKeyword(Scanner* snr, int start, int length,
         memcmp(snr->start + start, rest, length) == 0) {
         return type;
     }
-    return TOKEN_IDENTIFIER;
+    return TKN_IDENTIFIER;
 }
 
 static TokenType identifierType(Scanner* snr) {
     switch (snr->start[0]) {
-        case 'a': return checkKeyword(snr, 1, 2, "nd", TOKEN_AND);
-        case 'b': return checkKeyword(snr, 1, 3, "ase", TOKEN_BASE);
+        case 'a': return checkKeyword(snr, 1, 2, "nd", TKN_AND);
+        case 'b': return checkKeyword(snr, 1, 3, "ase", TKN_BASE);
         case 'e':
             if (snr->current - snr->start > 1) {
                 switch (snr->start[1]) {
-                    case 'c': return checkKeyword(snr, 2, 2, "ho", TOKEN_ECHO);
-                    case 'l': return checkKeyword(snr, 2, 2, "se", TOKEN_ELSE);
+                    case 'c': return checkKeyword(snr, 2, 2, "ho", TKN_ECHO);
+                    case 'l': return checkKeyword(snr, 2, 2, "se", TKN_ELSE);
                 }
             }
             break;
         case 'f':
             if (snr->current - snr->start > 1) {
                 switch (snr->start[1]) {
-                    case 'a': return checkKeyword(snr, 2, 3, "lse", TOKEN_FALSE);
-                    case 'n': return checkKeyword(snr, 2, 0, "", TOKEN_FN);
-                    case 'o': return checkKeyword(snr, 2, 1, "r", TOKEN_FOR);
+                    case 'a': return checkKeyword(snr, 2, 3, "lse", TKN_FALSE);
+                    case 'n': return checkKeyword(snr, 2, 0, "", TKN_FN);
+                    case 'o': return checkKeyword(snr, 2, 1, "r", TKN_FOR);
                 }
             }
             break;
-        case 'i': return checkKeyword(snr, 1, 1, "f", TOKEN_IF);
-        case 'n': return checkKeyword(snr, 1, 3, "ull", TOKEN_NULL);
+        case 'i': return checkKeyword(snr, 1, 1, "f", TKN_IF);
+        case 'n': return checkKeyword(snr, 1, 3, "ull", TKN_NULL);
         case 'o':
             if (snr->current - snr->start > 1) {
                 switch (snr->start[1]) {
-                    case 'b': return checkKeyword(snr, 2, 1, "j", TOKEN_OBJ);
-                    case 'r': return checkKeyword(snr, 2, 0, "", TOKEN_OR);
+                    case 'b': return checkKeyword(snr, 2, 1, "j", TKN_OBJ);
+                    case 'r': return checkKeyword(snr, 2, 0, "", TKN_OR);
                 }
             }
             break;
-        case 'r': return checkKeyword(snr, 1, 2, "et", TOKEN_RET);
+        case 'r': return checkKeyword(snr, 1, 2, "et", TKN_RET);
         case 't':
             if (snr->current - snr->start > 1) {
                 switch (snr->start[1]) {
-                    case 'h': return checkKeyword(snr, 2, 2, "is", TOKEN_THIS);
-                    case 'r': return checkKeyword(snr, 2, 2, "ue", TOKEN_TRUE);
+                    case 'h': return checkKeyword(snr, 2, 2, "is", TKN_THIS);
+                    case 'r': return checkKeyword(snr, 2, 2, "ue", TKN_TRUE);
                 }
             }
             break;
-        case 'u': return checkKeyword(snr, 1, 4, "ntil", TOKEN_UNTIL);    
-        case 'v': return checkKeyword(snr, 1, 2, "ar", TOKEN_VAR);
-        case 'w': return checkKeyword(snr, 1, 4, "hile", TOKEN_WHILE);
+        case 'u': return checkKeyword(snr, 1, 4, "ntil", TKN_UNTIL);    
+        case 'v': return checkKeyword(snr, 1, 2, "ar", TKN_VAR);
+        case 'w': return checkKeyword(snr, 1, 4, "hile", TKN_WHILE);
     }
-    return TOKEN_IDENTIFIER;
+    return TKN_IDENTIFIER;
 }
 
 static Token identifier(Scanner* snr) {
@@ -171,32 +171,32 @@ static Token identifier(Scanner* snr) {
 Token scanToken(Scanner* snr) {
     skipWhitespace(snr);
     snr->start = snr->current;
-    if (isAtEnd(snr)) return makeToken(snr, TOKEN_EOF);
+    if (isAtEnd(snr)) return makeToken(snr, TKN_EOF);
 
     char c = advance(snr);
     if (isAlpha(c)) return identifier(snr);
     if (isDigit(c)) return number(snr);
 
     switch (c) {
-        case '(': return makeToken(snr, TOKEN_LEFT_PAREN);
-        case ')': return makeToken(snr, TOKEN_RIGHT_PAREN);
-        case '{': return makeToken(snr, TOKEN_LEFT_BRACE);
-        case '}': return makeToken(snr, TOKEN_RIGHT_BRACE);
-        case ';': return makeToken(snr, TOKEN_SEMICOLON);
-        case ',': return makeToken(snr, TOKEN_COMMA);
-        case '.': return makeToken(snr, TOKEN_DOT);
-        case '-': return makeToken(snr, TOKEN_MINUS);
-        case '+': return makeToken(snr, TOKEN_PLUS);
-        case '/': return makeToken(snr, TOKEN_SLASH);
-        case '*': return makeToken(snr, TOKEN_STAR);
+        case '(': return makeToken(snr, TKN_LEFT_PAREN);
+        case ')': return makeToken(snr, TKN_RIGHT_PAREN);
+        case '{': return makeToken(snr, TKN_LEFT_BRACE);
+        case '}': return makeToken(snr, TKN_RIGHT_BRACE);
+        case ';': return makeToken(snr, TKN_SEMICOLON);
+        case ',': return makeToken(snr, TKN_COMMA);
+        case '.': return makeToken(snr, TKN_DOT);
+        case '-': return makeToken(snr, TKN_MINUS);
+        case '+': return makeToken(snr, TKN_PLUS);
+        case '/': return makeToken(snr, TKN_SLASH);
+        case '*': return makeToken(snr, TKN_STAR);
         case '!': return makeToken(snr, 
-            match(snr, '=') ? TOKEN_BANG_EQUAL : TOKEN_BANG);
+            match(snr, '=') ? TKN_BANG_EQUAL : TKN_BANG);
         case '=': return makeToken(snr, 
-            match(snr, '=') ? TOKEN_EQUAL_EQUAL : TOKEN_EQUAL);
+            match(snr, '=') ? TKN_EQUAL_EQUAL : TKN_EQUAL);
         case '<': return makeToken(snr, 
-            match(snr, '=') ? TOKEN_LESS_EQUAL : TOKEN_LESS);
+            match(snr, '=') ? TKN_LESS_EQUAL : TKN_LESS);
         case '>': return makeToken(snr, 
-            match(snr, '=') ? TOKEN_GREATER_EQUAL : TOKEN_GREATER);
+            match(snr, '=') ? TKN_GREATER_EQUAL : TKN_GREATER);
         case '"': return string(snr);    
     }
 
