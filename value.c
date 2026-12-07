@@ -23,5 +23,5 @@ void writeValueArray(ValueArray* arr, Value val) {
 }
 
 void printValue(Value val) {
-    printf("%g", val);
+    printf("%g", AS_NUMBER(val));
 }

@@ -109,7 +109,7 @@ static void emitConstant(Parser* psr, Value val) {
 
 static void number(Scanner* snr, Parser* psr) {
     double val = strtod(psr->previous.start, NULL);
-    emitConstant(psr, val);
+    emitConstant(psr, NUMBER_VAL(val));
 }
 
 static void grouping(Scanner* snr, Parser* psr) {

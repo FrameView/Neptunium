@@ -1,6 +1,7 @@
 #ifndef np_vm_h
 #define np_vm_h
 
+#include <stdarg.h>
 #include <stdio.h>
 
 #include "common.h"

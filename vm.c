@@ -4,6 +4,19 @@ static void resetStack(VM* vm) {
     vm->stackTop = vm->stack;
 }
 
+static void runtimeError(VM* vm, const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    vfprintf(stderr, format, args);
+    va_end(args);
+    fputs("\n", stderr);
+
+    size_t instruction = vm->ip - vm->chk->code - 1;
+    int line = vm->chk->lines[instruction];
+    fprintf(stderr, "[line %d] in script\n", line);
+    resetStack(vm);
+}
+
 void initVirtualMachine(VM* vm) {
     resetStack(vm);
 }
@@ -12,15 +25,23 @@ void freeVirtualMachine(VM* vm) {
     
 }
 
+static Value peek(VM* vm, int distance) {
+    return vm->stackTop[-1 - distance];
+}
+
 static InterpretResult run(VM* vm) {
     #define READ_BYTE() (*vm->ip++)
     #define READ_CONSTANT() (vm->chk->constants.values[READ_BYTE()])
-    #define BINARY_OP(op) \
+    #define BINARY_OP(valueType, op) \
             do { \
-                double b = pop(vm); \
-                double a = pop(vm); \
-                push(vm, a op b); \
-            } while(false)
+                if (!IS_NUMBER(peek(vm, 0)) || !IS_NUMBER(peek(vm, 1))) { \
+                    runtimeError(vm, "Operands must be numbers."); \
+                    return INTERPRET_RUNTIME_ERROR; \
+                } \
+                double b = AS_NUMBER(pop(vm)); \
+                double a = AS_NUMBER(pop(vm)); \
+                push(vm, valueType(a op b)); \
+            } while (false)
 
     for (;;) {
         #ifdef DEBUG_TRACE_EXECUTION
@@ -40,11 +61,17 @@ static InterpretResult run(VM* vm) {
                 Value constant = READ_CONSTANT();
                 push(vm, constant);
                 break;
-            case OP_ADD: BINARY_OP(+); break;
-            case OP_SUB: BINARY_OP(-); break;
-            case OP_MUL: BINARY_OP(*); break;
-            case OP_DIV: BINARY_OP(/); break;
-            case OP_NEG: push(vm, -pop(vm)); break;
+            case OP_ADD: BINARY_OP(NUMBER_VAL, +); break;
+            case OP_SUB: BINARY_OP(NUMBER_VAL, -); break;
+            case OP_MUL: BINARY_OP(NUMBER_VAL, *); break;
+            case OP_DIV: BINARY_OP(NUMBER_VAL, /); break;
+            case OP_NEG:
+                if (!IS_NUMBER(peek(vm, 0))) {
+                    runtimeError(vm, "Operand must be a number.");
+                    return INTERPRET_RUNTIME_ERROR;
+                }
+                push(vm, NUMBER_VAL(-AS_NUMBER(pop(vm))));
+                break;
             case OP_RET: 
                 printValue(pop(vm));
                 printf("\n");
