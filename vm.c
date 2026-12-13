@@ -29,6 +29,10 @@ static Value peek(VM* vm, int distance) {
     return vm->stackTop[-1 - distance];
 }
 
+static bool isFalsey(Value val) {
+    return IS_NULL(val) || (IS_BOOL(val) && !AS_BOOL(val));
+}
+
 static InterpretResult run(VM* vm) {
     #define READ_BYTE() (*vm->ip++)
     #define READ_CONSTANT() (vm->chk->constants.values[READ_BYTE()])
@@ -64,10 +68,20 @@ static InterpretResult run(VM* vm) {
             case OP_NLL: push(vm, NULL_VAL);        break;
             case OP_TRU: push(vm, BOOL_VAL(true));  break;
             case OP_FLS: push(vm, BOOL_VAL(false)); break;
+            case OP_EQL: 
+                Value b = pop(vm);
+                Value a = pop(vm);
+                push(vm, BOOL_VAL(valuesEqual(a, b)));
+                break;
+            case OP_GTR: BINARY_OP(BOOL_VAL,   >);  break;
+            case OP_LSS: BINARY_OP(BOOL_VAL,   <);  break;
             case OP_ADD: BINARY_OP(NUMBER_VAL, +);  break;
             case OP_SUB: BINARY_OP(NUMBER_VAL, -);  break;
             case OP_MUL: BINARY_OP(NUMBER_VAL, *);  break;
             case OP_DIV: BINARY_OP(NUMBER_VAL, /);  break;
+            case OP_NOT:
+                push(vm, BOOL_VAL(isFalsey(pop(vm))));
+                break;
             case OP_NEG:
                 if (!IS_NUMBER(peek(vm, 0))) {
                     runtimeError(vm, "Operand must be a number.");

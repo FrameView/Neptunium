@@ -39,6 +39,12 @@ int disassembleInstruction(Chunk* chk, int offset) {
             return simpleInstruction("OP_TRU", offset);
         case OP_FLS:
             return simpleInstruction("OP_FLS", offset);
+        case OP_EQL:
+            return simpleInstruction("OP_EQL", offset);
+        case OP_GTR:
+            return simpleInstruction("OP_GTR", offset);
+        case OP_LSS:
+            return simpleInstruction("OP_LSS", offset);
         case OP_ADD:
             return simpleInstruction("OP_ADD", offset);
         case OP_SUB:
@@ -47,6 +53,8 @@ int disassembleInstruction(Chunk* chk, int offset) {
             return simpleInstruction("OP_MUL", offset);
         case OP_DIV:
             return simpleInstruction("OP_DIV", offset);    
+        case OP_NOT:
+            return simpleInstruction("OP_NOT", offset);
         case OP_NEG:
             return simpleInstruction("OP_NEG", offset);
         case OP_RET:

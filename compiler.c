@@ -123,6 +123,7 @@ static void unary(Scanner* snr, Parser* psr) {
     parsePrecedence(snr, psr, PRC_UNARY);
 
     switch (operatorType) {
+        case TKN_BANG:  emitByte(psr, OP_NOT); break;
         case TKN_MINUS: emitByte(psr, OP_NEG); break;
         default: return; 
     }
@@ -146,10 +147,16 @@ static void binary(Scanner* snr, Parser* psr) {
     parsePrecedence(snr, psr, (Precedence)(rule->prc + 1));
 
     switch (operatorType) {
-        case TKN_PLUS:      emitByte(psr, OP_ADD); break;
-        case TKN_MINUS:     emitByte(psr, OP_SUB); break;
-        case TKN_STAR:      emitByte(psr, OP_MUL); break;
-        case TKN_SLASH:     emitByte(psr, OP_DIV); break;
+        case TKN_BANG_EQUAL:    emitBytes(psr, OP_EQL, OP_NOT); break;
+        case TKN_EQUAL_EQUAL:   emitByte(psr,  OP_EQL);         break;
+        case TKN_GREATER:       emitByte(psr,  OP_GTR);         break;
+        case TKN_GREATER_EQUAL: emitBytes(psr, OP_LSS, OP_NOT); break;
+        case TKN_LESS:          emitByte(psr,  OP_LSS);         break;
+        case TKN_LESS_EQUAL:    emitBytes(psr, OP_GTR, OP_NOT); break;
+        case TKN_PLUS:          emitByte(psr,  OP_ADD);         break;
+        case TKN_MINUS:         emitByte(psr,  OP_SUB);         break;
+        case TKN_STAR:          emitByte(psr,  OP_MUL);         break;
+        case TKN_SLASH:         emitByte(psr,  OP_DIV);         break;
         default: return;
     }
 }
@@ -169,14 +176,14 @@ ParseRule rules[] = {
   [TKN_SEMICOLON]     = {NULL,     NULL,   PRC_NONE},
   [TKN_SLASH]         = {NULL,     binary, PRC_FACTOR},
   [TKN_STAR]          = {NULL,     binary, PRC_FACTOR},
-  [TKN_BANG]          = {NULL,     NULL,   PRC_NONE},
-  [TKN_BANG_EQUAL]    = {NULL,     NULL,   PRC_NONE},
+  [TKN_BANG]          = {unary,    NULL,   PRC_NONE},
+  [TKN_BANG_EQUAL]    = {NULL,     binary, PRC_EQUALITY},
   [TKN_EQUAL]         = {NULL,     NULL,   PRC_NONE},
-  [TKN_EQUAL_EQUAL]   = {NULL,     NULL,   PRC_NONE},
-  [TKN_GREATER]       = {NULL,     NULL,   PRC_NONE},
-  [TKN_GREATER_EQUAL] = {NULL,     NULL,   PRC_NONE},
-  [TKN_LESS]          = {NULL,     NULL,   PRC_NONE},
-  [TKN_LESS_EQUAL]    = {NULL,     NULL,   PRC_NONE},
+  [TKN_EQUAL_EQUAL]   = {NULL,     binary, PRC_EQUALITY},
+  [TKN_GREATER]       = {NULL,     binary, PRC_COMPARISON},
+  [TKN_GREATER_EQUAL] = {NULL,     binary, PRC_COMPARISON},
+  [TKN_LESS]          = {NULL,     binary, PRC_COMPARISON},
+  [TKN_LESS_EQUAL]    = {NULL,     binary, PRC_COMPARISON},
   [TKN_IDENTIFIER]    = {NULL,     NULL,   PRC_NONE},
   [TKN_STRING]        = {NULL,     NULL,   PRC_NONE},
   [TKN_NUMBER]        = {number,   NULL,   PRC_NONE},

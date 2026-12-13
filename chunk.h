@@ -8,16 +8,20 @@
 #include "value.h"
 
 typedef enum {
-    OP_CST,
-    OP_NLL,
-    OP_TRU,
-    OP_FLS,
-    OP_ADD,
-    OP_SUB,
-    OP_MUL,
-    OP_DIV,
-    OP_NEG,
-    OP_RET,
+    OP_CST,//constant
+    OP_NLL,//null
+    OP_TRU,//true
+    OP_FLS,//false
+    OP_EQL,//equal
+    OP_GTR,//greater
+    OP_LSS,//less
+    OP_ADD,//add
+    OP_SUB,//substract
+    OP_MUL,//multiply
+    OP_DIV,//divide
+    OP_NOT,//not
+    OP_NEG,//negate
+    OP_RET,//return
 } OpCode;
 
 typedef struct {
