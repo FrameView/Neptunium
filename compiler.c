@@ -127,6 +127,15 @@ static void unary(Scanner* snr, Parser* psr) {
         default: return; 
     }
 }
+
+static void literal(Scanner* snr, Parser* psr) {
+    switch (psr->previous.type) {
+        case TKN_FALSE: emitByte(psr, OP_FLS); break;
+        case TKN_NULL:  emitByte(psr, OP_NLL); break;
+        case TKN_TRUE:  emitByte(psr, OP_TRU); break;
+        default: return;
+    }
+}
 //-------------------------------------------------------------------------------------------------
 
 
@@ -175,16 +184,16 @@ ParseRule rules[] = {
   [TKN_BASE]          = {NULL,     NULL,   PRC_NONE},
   [TKN_ECHO]          = {NULL,     NULL,   PRC_NONE},
   [TKN_ELSE]          = {NULL,     NULL,   PRC_NONE},
-  [TKN_FALSE]         = {NULL,     NULL,   PRC_NONE},
+  [TKN_FALSE]         = {literal,  NULL,   PRC_NONE},
   [TKN_FN]            = {NULL,     NULL,   PRC_NONE},
   [TKN_FOR]           = {NULL,     NULL,   PRC_NONE},
   [TKN_IF]            = {NULL,     NULL,   PRC_NONE},
-  [TKN_NULL]          = {NULL,     NULL,   PRC_NONE},
+  [TKN_NULL]          = {literal,  NULL,   PRC_NONE},
   [TKN_OBJ]           = {NULL,     NULL,   PRC_NONE},
   [TKN_OR]            = {NULL,     NULL,   PRC_NONE},
   [TKN_RET]           = {NULL,     NULL,   PRC_NONE},
   [TKN_THIS]          = {NULL,     NULL,   PRC_NONE},
-  [TKN_TRUE]          = {NULL,     NULL,   PRC_NONE},
+  [TKN_TRUE]          = {literal,  NULL,   PRC_NONE},
   [TKN_UNTIL]         = {NULL,     NULL,   PRC_NONE},
   [TKN_VAR]           = {NULL,     NULL,   PRC_NONE},
   [TKN_WHILE]         = {NULL,     NULL,   PRC_NONE},

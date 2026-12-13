@@ -33,6 +33,12 @@ int disassembleInstruction(Chunk* chk, int offset) {
     switch (instruction) {
         case OP_CST:
             return constantInstruction("OP_CST", chk, offset);
+        case OP_NLL:
+            return simpleInstruction("OP_NLL", offset);
+        case OP_TRU:
+            return simpleInstruction("OP_TRU", offset);
+        case OP_FLS:
+            return simpleInstruction("OP_FLS", offset);
         case OP_ADD:
             return simpleInstruction("OP_ADD", offset);
         case OP_SUB:

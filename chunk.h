@@ -9,6 +9,9 @@
 
 typedef enum {
     OP_CST,
+    OP_NLL,
+    OP_TRU,
+    OP_FLS,
     OP_ADD,
     OP_SUB,
     OP_MUL,

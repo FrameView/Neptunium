@@ -61,10 +61,13 @@ static InterpretResult run(VM* vm) {
                 Value constant = READ_CONSTANT();
                 push(vm, constant);
                 break;
-            case OP_ADD: BINARY_OP(NUMBER_VAL, +); break;
-            case OP_SUB: BINARY_OP(NUMBER_VAL, -); break;
-            case OP_MUL: BINARY_OP(NUMBER_VAL, *); break;
-            case OP_DIV: BINARY_OP(NUMBER_VAL, /); break;
+            case OP_NLL: push(vm, NULL_VAL);        break;
+            case OP_TRU: push(vm, BOOL_VAL(true));  break;
+            case OP_FLS: push(vm, BOOL_VAL(false)); break;
+            case OP_ADD: BINARY_OP(NUMBER_VAL, +);  break;
+            case OP_SUB: BINARY_OP(NUMBER_VAL, -);  break;
+            case OP_MUL: BINARY_OP(NUMBER_VAL, *);  break;
+            case OP_DIV: BINARY_OP(NUMBER_VAL, /);  break;
             case OP_NEG:
                 if (!IS_NUMBER(peek(vm, 0))) {
                     runtimeError(vm, "Operand must be a number.");
