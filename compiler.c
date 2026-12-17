@@ -1,5 +1,12 @@
-#include "compiler.h"
+#include <stdio.h>
+#include <stdlib.h>
 
+#include "compiler.h"
+#include "object.h"
+
+#ifdef DEBUG_PRINT_CODE
+#include "debug.h"
+#endif
 
 //----------------------------------------- CURRENT CHUNK -----------------------------------------
 Chunk* compilingChunk;
@@ -88,8 +95,8 @@ static void endCompiler(Parser* psr) {
 
 //-------------------------------------- FORWARD DECLARATIONS -------------------------------------
 static ParseRule* getRule(TokenType type);
-static void expression(Scanner* snr, Parser* psr);
-static void parsePrecedence(Scanner* snr, Parser* psr, Precedence prc);
+static void expression(VM* vm, Scanner* snr, Parser* psr);
+static void parsePrecedence(VM* vm, Scanner* snr, Parser* psr, Precedence prc);
 //-------------------------------------------------------------------------------------------------
 
 
@@ -107,20 +114,20 @@ static void emitConstant(Parser* psr, Value val) {
     emitBytes(psr, OP_CST, makeConstant(psr, val));
 }
 
-static void number(Scanner* snr, Parser* psr) {
+static void number(VM* vm, Scanner* snr, Parser* psr) {
     double val = strtod(psr->previous.start, NULL);
     emitConstant(psr, NUMBER_VAL(val));
 }
 
-static void grouping(Scanner* snr, Parser* psr) {
-    expression(snr, psr);
+static void grouping(VM* vm, Scanner* snr, Parser* psr) {
+    expression(vm, snr, psr);
     consume(snr, psr, TKN_RIGHT_PAREN, "Expect ')' after expression.");
 }
 
-static void unary(Scanner* snr, Parser* psr) {
+static void unary(VM* vm, Scanner* snr, Parser* psr) {
     TokenType operatorType = psr->previous.type;
 
-    parsePrecedence(snr, psr, PRC_UNARY);
+    parsePrecedence(vm, snr, psr, PRC_UNARY);
 
     switch (operatorType) {
         case TKN_BANG:  emitByte(psr, OP_NOT); break;
@@ -129,7 +136,7 @@ static void unary(Scanner* snr, Parser* psr) {
     }
 }
 
-static void literal(Scanner* snr, Parser* psr) {
+static void literal(VM* vm, Scanner* snr, Parser* psr) {
     switch (psr->previous.type) {
         case TKN_FALSE: emitByte(psr, OP_FLS); break;
         case TKN_NULL:  emitByte(psr, OP_NLL); break;
@@ -137,14 +144,19 @@ static void literal(Scanner* snr, Parser* psr) {
         default: return;
     }
 }
+
+static void string(VM* vm, Scanner* snr, Parser* psr) {
+    emitConstant(psr, OBJECT_VAL(copyString(vm, 
+        psr->previous.start + 1, psr->previous.length - 2)));
+}
 //-------------------------------------------------------------------------------------------------
 
 
 //--------------------------------------- INFIX EXPRESSIONS ---------------------------------------
-static void binary(Scanner* snr, Parser* psr) {
+static void binary(VM* vm, Scanner* snr, Parser* psr) {
     TokenType operatorType = psr->previous.type;
     ParseRule* rule = getRule(operatorType);
-    parsePrecedence(snr, psr, (Precedence)(rule->prc + 1));
+    parsePrecedence(vm, snr, psr, (Precedence)(rule->prc + 1));
 
     switch (operatorType) {
         case TKN_BANG_EQUAL:    emitBytes(psr, OP_EQL, OP_NOT); break;
@@ -185,7 +197,7 @@ ParseRule rules[] = {
   [TKN_LESS]          = {NULL,     binary, PRC_COMPARISON},
   [TKN_LESS_EQUAL]    = {NULL,     binary, PRC_COMPARISON},
   [TKN_IDENTIFIER]    = {NULL,     NULL,   PRC_NONE},
-  [TKN_STRING]        = {NULL,     NULL,   PRC_NONE},
+  [TKN_STRING]        = {string,   NULL,   PRC_NONE},
   [TKN_NUMBER]        = {number,   NULL,   PRC_NONE},
   [TKN_AND]           = {NULL,     NULL,   PRC_NONE},
   [TKN_BASE]          = {NULL,     NULL,   PRC_NONE},
@@ -212,7 +224,7 @@ static ParseRule* getRule(TokenType type) {
     return &rules[type];
 }
 
-static void parsePrecedence(Scanner* snr, Parser* psr, Precedence prc) {
+static void parsePrecedence(VM* vm, Scanner* snr, Parser* psr, Precedence prc) {
     advance(snr, psr);
 
     ParseFn prefixRule = getRule(psr->previous.type)->prefix;
@@ -220,23 +232,23 @@ static void parsePrecedence(Scanner* snr, Parser* psr, Precedence prc) {
         error(psr, "Expect expression.");
         return;
     }
-    prefixRule(snr, psr);
+    prefixRule(vm, snr, psr);
 
     while (prc <= getRule(psr->current.type)->prc) {
         advance(snr, psr);
         ParseFn infixRule = getRule(psr->previous.type)->infix;
-        infixRule(snr, psr);
+        infixRule(vm, snr, psr);
   }
 }
 
-static void expression(Scanner* snr, Parser* psr) {
-    parsePrecedence(snr, psr, PRC_ASSIGNMENT);
+static void expression(VM* vm, Scanner* snr, Parser* psr) {
+    parsePrecedence(vm, snr, psr, PRC_ASSIGNMENT);
 }
 //-------------------------------------------------------------------------------------------------
 
 
 //-------------------------------------------- COMPILER -------------------------------------------
-bool compile(Chunk* chk, const char* src) {
+bool compile(VM* vm, Chunk* chk, const char* src) {
     Scanner snr;
     initScanner(&snr, src);
     compilingChunk = chk;
@@ -245,7 +257,7 @@ bool compile(Chunk* chk, const char* src) {
     psr.panicMode = false;
 
     advance(&snr, &psr);
-    expression(&snr, &psr);
+    expression(vm, &snr, &psr);
     consume(&snr, &psr, TKN_EOF, "Expect end of expression.");
     endCompiler(&psr);
     return !psr.hadError;

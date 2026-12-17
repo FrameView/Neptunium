@@ -1,11 +1,6 @@
 #ifndef np_scanner_h
 #define np_scanner_h
 
-#include <stdio.h>
-#include <string.h>
-
-#include "common.h"
-
 typedef enum {
     // Single-character tokens.
     TKN_LEFT_PAREN, TKN_RIGHT_PAREN,

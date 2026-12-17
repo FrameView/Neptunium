@@ -1,10 +1,7 @@
 #ifndef np_chunk_h
 #define np_chunk_h
 
-#include <stdlib.h>
-
 #include "common.h"
-#include "memory.h"
 #include "value.h"
 
 typedef enum {

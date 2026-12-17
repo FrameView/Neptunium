@@ -1,4 +1,9 @@
+#include <stdio.h>
+#include <string.h>
+
 #include "value.h"
+#include "object.h"
+#include "memory.h"
 
 void initValueArray(ValueArray* arr) {
     arr->count = 0;
@@ -33,6 +38,9 @@ void printValue(Value val) {
         case VAL_NUMBER: 
             printf("%g", AS_NUMBER(val)); 
             break;
+        case VAL_OBJECT: 
+            printObject(val); 
+            break;
     }
 }
 
@@ -42,6 +50,11 @@ bool valuesEqual(Value a, Value b) {
         case VAL_BOOL:    return AS_BOOL(a) == AS_BOOL(b);
         case VAL_NULL:    return true;
         case VAL_NUMBER:  return AS_NUMBER(a) == AS_NUMBER(b);
+        case VAL_OBJECT: 
+            ObjString* aString = AS_STRING(a);
+            ObjString* bString = AS_STRING(b);
+            return (aString->length == bString->length &&
+                   memcmp(aString->chars, bString->chars, aString->length) == 0);
         default:          return false;
     }
 }

@@ -1,3 +1,11 @@
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "memory.h"
+#include "compiler.h"
+#include "debug.h"
+#include "object.h"
 #include "vm.h"
 
 static void resetStack(VM* vm) {
@@ -19,10 +27,11 @@ static void runtimeError(VM* vm, const char* format, ...) {
 
 void initVirtualMachine(VM* vm) {
     resetStack(vm);
+    vm->objects = NULL;
 }
 
 void freeVirtualMachine(VM* vm) {
-    
+    freeObjects(vm);
 }
 
 static Value peek(VM* vm, int distance) {
@@ -31,6 +40,20 @@ static Value peek(VM* vm, int distance) {
 
 static bool isFalsey(Value val) {
     return IS_NULL(val) || (IS_BOOL(val) && !AS_BOOL(val));
+}
+
+static void concatenate(VM* vm) {
+    ObjString* b = AS_STRING(pop(vm));
+    ObjString* a = AS_STRING(pop(vm));
+
+    int length = a->length + b->length;
+    char* chars = ALLOCATE(char, length + 1);
+    memcpy(chars, a->chars, a->length);
+    memcpy(chars + a->length, b->chars, b->length);
+    chars[length] = '\0';
+
+    ObjString* result = takeString(vm, chars, length);
+    push(vm, OBJECT_VAL(result));
 }
 
 static InterpretResult run(VM* vm) {
@@ -75,7 +98,18 @@ static InterpretResult run(VM* vm) {
                 break;
             case OP_GTR: BINARY_OP(BOOL_VAL,   >);  break;
             case OP_LSS: BINARY_OP(BOOL_VAL,   <);  break;
-            case OP_ADD: BINARY_OP(NUMBER_VAL, +);  break;
+            case OP_ADD: 
+                if (IS_STRING(peek(vm, 0)) && IS_STRING(peek(vm, 1))) {
+                    concatenate(vm);
+                } else if (IS_NUMBER(peek(vm, 0)) && IS_NUMBER(peek(vm, 1))) {
+                    double b = AS_NUMBER(pop(vm));
+                    double a = AS_NUMBER(pop(vm));
+                    push(vm, NUMBER_VAL(a + b));
+                } else {
+                    runtimeError(vm, "Operands must be two numbers or two strings.");
+                    return INTERPRET_RUNTIME_ERROR;
+                }
+                break;
             case OP_SUB: BINARY_OP(NUMBER_VAL, -);  break;
             case OP_MUL: BINARY_OP(NUMBER_VAL, *);  break;
             case OP_DIV: BINARY_OP(NUMBER_VAL, /);  break;
@@ -105,7 +139,7 @@ InterpretResult interpret(VM* vm, const char* src) {
     Chunk chk;
     initChunk(&chk);
 
-    if (!compile(&chk, src)) {
+    if (!compile(vm, &chk, src)) {
         freeChunk(&chk);
         return INTERPRET_COMPILE_ERROR;
     }

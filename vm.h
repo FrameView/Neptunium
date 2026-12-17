@@ -1,14 +1,7 @@
 #ifndef np_vm_h
 #define np_vm_h
 
-#include <stdarg.h>
-#include <stdio.h>
-
-#include "common.h"
-#include "compiler.h"
-#include "debug.h"
 #include "chunk.h"
-#include "value.h"
 
 #define STACK_MAX 256
 
@@ -17,6 +10,7 @@ typedef struct {
     uint8_t* ip;
     Value stack[STACK_MAX];
     Value* stackTop;
+    Object* objects;
 } VM;
 
 typedef enum {

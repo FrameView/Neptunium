@@ -1,3 +1,5 @@
+#include <stdio.h>
+
 #include "debug.h"
 
 void disassembleChunk(Chunk* chk, const char* name) {

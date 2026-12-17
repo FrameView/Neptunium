@@ -1,17 +1,8 @@
 #ifndef np_compiler_h
 #define np_compiler_h
 
-#include <stdio.h>
-#include <stdlib.h>
-
-#include "common.h"
 #include "vm.h"
 #include "scanner.h"
-#include "chunk.h"
-
-#ifdef DEBUG_PRINT_CODE
-#include "debug.h"
-#endif
 
 typedef struct {
     Token current;
@@ -34,7 +25,7 @@ typedef enum {
     PRC_PRIMARY
 } Precedence;
 
-typedef void (*ParseFn)(Scanner* snr, Parser* psr);
+typedef void (*ParseFn)(VM* vm, Scanner* snr, Parser* psr);
 
 typedef struct {
     ParseFn prefix;
@@ -42,6 +33,6 @@ typedef struct {
     Precedence prc;
 } ParseRule;
 
-bool compile(Chunk* chk, const char* src);
+bool compile(VM* vm, Chunk* chk, const char* src);
 
 #endif
