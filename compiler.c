@@ -9,18 +9,18 @@
 #endif
 
 //----------------------------------------- CURRENT CHUNK -----------------------------------------
-Chunk* compilingChunk;
+CK* compilingChunk;
 
-static Chunk* currentChunk() {
+static CK* currentChunk() {
     return compilingChunk;
 }
 //-------------------------------------------------------------------------------------------------
 
 
 //----------------------------------------- SYNTAX ERRORS -----------------------------------------
-static void errorAt(Parser* psr, Token* tkn, const char* msg) {
-    if (psr->panicMode) return;
-    psr->panicMode = true;
+static void errorAt(PR* pr, Token* tkn, const char* msg) {
+    if (pr->panicMode) return;
+    pr->panicMode = true;
     fprintf(stderr, "[line %d] Error", tkn->line);
 
     if (tkn->type == TKN_EOF) {
@@ -32,60 +32,60 @@ static void errorAt(Parser* psr, Token* tkn, const char* msg) {
     }
 
     fprintf(stderr, ": %s\n", msg);
-    psr->hadError = true;
+    pr->hadError = true;
 }
 
-static void error(Parser* psr, const char* msg) {
-    errorAt(psr, &psr->previous, msg);
+static void error(PR* pr, const char* msg) {
+    errorAt(pr, &pr->previous, msg);
 }
 
-static void errorAtCurrent(Parser* psr, const char* msg) {
-    errorAt(psr, &psr->current, msg);
+static void errorAtCurrent(PR* pr, const char* msg) {
+    errorAt(pr, &pr->current, msg);
 }
 //-------------------------------------------------------------------------------------------------
 
 
 //---------------------------------------- PARSING TOKENS -----------------------------------------
-static void advance(Scanner* snr, Parser* psr) {
-    psr->previous = psr->current;
+static void advance(SR* sr, PR* pr) {
+    pr->previous = pr->current;
 
     for (;;) {
-        psr->current = scanToken(snr);
-        if (psr->current.type != TKN_ERR) break;
+        pr->current = scanToken(sr);
+        if (pr->current.type != TKN_ERR) break;
 
-        errorAtCurrent(psr, psr->current.start);
+        errorAtCurrent(pr, pr->current.start);
     }
 }
 
-static void consume(Scanner* snr, Parser* psr, TokenType type, const char* msg) {
-    if (psr->current.type == type) {
-        advance(snr, psr);
+static void consume(SR* sr, PR* pr, TokenType type, const char* msg) {
+    if (pr->current.type == type) {
+        advance(sr, pr);
         return;
     }
 
-    errorAtCurrent(psr, msg);
+    errorAtCurrent(pr, msg);
 }
 //-------------------------------------------------------------------------------------------------
 
 
 //--------------------------------------- EMITTING BYTECODE ---------------------------------------
-static void emitByte(Parser* psr, uint8_t byte) {
-    writeChunk(currentChunk(), byte, psr->previous.line);
+static void emitByte(PR* pr, uint8_t byte) {
+    writeChunk(currentChunk(), byte, pr->previous.line);
 }
 
-static void emitBytes(Parser* psr, uint8_t b1, uint8_t b2) {
-    emitByte(psr, b1);
-    emitByte(psr, b2);
+static void emitBytes(PR* pr, uint8_t b1, uint8_t b2) {
+    emitByte(pr, b1);
+    emitByte(pr, b2);
 }
 
-static void emitReturn(Parser* psr) {
-    emitByte(psr, OP_RET);
+static void emitReturn(PR* pr) {
+    emitByte(pr, OP_RET);
 }
 
-static void endCompiler(Parser* psr) {
-    emitReturn(psr);
+static void endCompiler(PR* pr) {
+    emitReturn(pr);
 #ifdef DEBUG_PRINT_CODE
-    if (!psr->hadError) {
+    if (!pr->hadError) {
         disassembleChunk(currentChunk(), "code");
     }
 #endif
@@ -94,81 +94,81 @@ static void endCompiler(Parser* psr) {
 
 
 //-------------------------------------- FORWARD DECLARATIONS -------------------------------------
-static ParseRule* getRule(TokenType type);
-static void expression(VM* vm, Scanner* snr, Parser* psr);
-static void parsePrecedence(VM* vm, Scanner* snr, Parser* psr, Precedence prc);
+static Rule* getRule(TokenType type);
+static void expression(VM* vm, SR* sr, PR* pr);
+static void parsePrecedence(VM* vm, SR* sr, PR* pr, Precedence precedence);
 //-------------------------------------------------------------------------------------------------
 
 
 //--------------------------------------- PREFIX EXPRESSIONS --------------------------------------
-static uint8_t makeConstant(Parser* psr, Value val) {
+static uint8_t makeConstant(PR* pr, Value val) {
     int constant = addConstant(currentChunk(), val);
     if (constant > UINT8_MAX) {
-        error(psr, "Too many constants in one chunk.");
+        error(pr, "Too many constants in one chunk.");
         return 0;
     }
     return (uint8_t)constant;
 }
 
-static void emitConstant(Parser* psr, Value val) {
-    emitBytes(psr, OP_CST, makeConstant(psr, val));
+static void emitConstant(PR* pr, Value val) {
+    emitBytes(pr, OP_CST, makeConstant(pr, val));
 }
 
-static void number(VM* vm, Scanner* snr, Parser* psr) {
-    double val = strtod(psr->previous.start, NULL);
-    emitConstant(psr, NUMBER_VAL(val));
+static void number(VM* vm, SR* sr, PR* pr) {
+    double val = strtod(pr->previous.start, NULL);
+    emitConstant(pr, NUMBER_VAL(val));
 }
 
-static void grouping(VM* vm, Scanner* snr, Parser* psr) {
-    expression(vm, snr, psr);
-    consume(snr, psr, TKN_RIGHT_PAREN, "Expect ')' after expression.");
+static void grouping(VM* vm, SR* sr, PR* pr) {
+    expression(vm, sr, pr);
+    consume(sr, pr, TKN_RIGHT_PAREN, "Expect ')' after expression.");
 }
 
-static void unary(VM* vm, Scanner* snr, Parser* psr) {
-    TokenType operatorType = psr->previous.type;
+static void unary(VM* vm, SR* sr, PR* pr) {
+    TokenType operatorType = pr->previous.type;
 
-    parsePrecedence(vm, snr, psr, PRC_UNARY);
+    parsePrecedence(vm, sr, pr, PREC_UNARY);
 
     switch (operatorType) {
-        case TKN_BANG:  emitByte(psr, OP_NOT); break;
-        case TKN_MINUS: emitByte(psr, OP_NEG); break;
+        case TKN_BANG:  emitByte(pr, OP_NOT); break;
+        case TKN_MINUS: emitByte(pr, OP_NEG); break;
         default: return; 
     }
 }
 
-static void literal(VM* vm, Scanner* snr, Parser* psr) {
-    switch (psr->previous.type) {
-        case TKN_FALSE: emitByte(psr, OP_FLS); break;
-        case TKN_NULL:  emitByte(psr, OP_NLL); break;
-        case TKN_TRUE:  emitByte(psr, OP_TRU); break;
+static void literal(VM* vm, SR* sr, PR* pr) {
+    switch (pr->previous.type) {
+        case TKN_FALSE: emitByte(pr, OP_FLS); break;
+        case TKN_NULL:  emitByte(pr, OP_NLL); break;
+        case TKN_TRUE:  emitByte(pr, OP_TRU); break;
         default: return;
     }
 }
 
-static void string(VM* vm, Scanner* snr, Parser* psr) {
-    emitConstant(psr, OBJECT_VAL(copyString(vm, 
-        psr->previous.start + 1, psr->previous.length - 2)));
+static void string(VM* vm, SR* sr, PR* pr) {
+    emitConstant(pr, OBJECT_VAL(copyString(vm, 
+        pr->previous.start + 1, pr->previous.length - 2)));
 }
 //-------------------------------------------------------------------------------------------------
 
 
 //--------------------------------------- INFIX EXPRESSIONS ---------------------------------------
-static void binary(VM* vm, Scanner* snr, Parser* psr) {
-    TokenType operatorType = psr->previous.type;
-    ParseRule* rule = getRule(operatorType);
-    parsePrecedence(vm, snr, psr, (Precedence)(rule->prc + 1));
+static void binary(VM* vm, SR* sr, PR* pr) {
+    TokenType operatorType = pr->previous.type;
+    Rule* rule = getRule(operatorType);
+    parsePrecedence(vm, sr, pr, (Precedence)(rule->precedence + 1));
 
     switch (operatorType) {
-        case TKN_BANG_EQUAL:    emitBytes(psr, OP_EQL, OP_NOT); break;
-        case TKN_EQUAL_EQUAL:   emitByte(psr,  OP_EQL);         break;
-        case TKN_GREATER:       emitByte(psr,  OP_GTR);         break;
-        case TKN_GREATER_EQUAL: emitBytes(psr, OP_LSS, OP_NOT); break;
-        case TKN_LESS:          emitByte(psr,  OP_LSS);         break;
-        case TKN_LESS_EQUAL:    emitBytes(psr, OP_GTR, OP_NOT); break;
-        case TKN_PLUS:          emitByte(psr,  OP_ADD);         break;
-        case TKN_MINUS:         emitByte(psr,  OP_SUB);         break;
-        case TKN_STAR:          emitByte(psr,  OP_MUL);         break;
-        case TKN_SLASH:         emitByte(psr,  OP_DIV);         break;
+        case TKN_BANG_EQUAL:    emitBytes(pr, OP_EQL, OP_NOT); break;
+        case TKN_EQUAL_EQUAL:   emitByte(pr,  OP_EQL);         break;
+        case TKN_GREATER:       emitByte(pr,  OP_GTR);         break;
+        case TKN_GREATER_EQUAL: emitBytes(pr, OP_LSS, OP_NOT); break;
+        case TKN_LESS:          emitByte(pr,  OP_LSS);         break;
+        case TKN_LESS_EQUAL:    emitBytes(pr, OP_GTR, OP_NOT); break;
+        case TKN_PLUS:          emitByte(pr,  OP_ADD);         break;
+        case TKN_MINUS:         emitByte(pr,  OP_SUB);         break;
+        case TKN_STAR:          emitByte(pr,  OP_MUL);         break;
+        case TKN_SLASH:         emitByte(pr,  OP_DIV);         break;
         default: return;
     }
 }
@@ -176,90 +176,90 @@ static void binary(VM* vm, Scanner* snr, Parser* psr) {
 
 
 //--------------------------------------------- RULES ---------------------------------------------
-ParseRule rules[] = {
-  [TKN_LEFT_PAREN]    = {grouping, NULL,   PRC_NONE},
-  [TKN_RIGHT_PAREN]   = {NULL,     NULL,   PRC_NONE},
-  [TKN_LEFT_BRACE]    = {NULL,     NULL,   PRC_NONE}, 
-  [TKN_RIGHT_BRACE]   = {NULL,     NULL,   PRC_NONE},
-  [TKN_COMMA]         = {NULL,     NULL,   PRC_NONE},
-  [TKN_DOT]           = {NULL,     NULL,   PRC_NONE},
-  [TKN_MINUS]         = {unary,    binary, PRC_TERM},
-  [TKN_PLUS]          = {NULL,     binary, PRC_TERM},
-  [TKN_SEMICOLON]     = {NULL,     NULL,   PRC_NONE},
-  [TKN_SLASH]         = {NULL,     binary, PRC_FACTOR},
-  [TKN_STAR]          = {NULL,     binary, PRC_FACTOR},
-  [TKN_BANG]          = {unary,    NULL,   PRC_NONE},
-  [TKN_BANG_EQUAL]    = {NULL,     binary, PRC_EQUALITY},
-  [TKN_EQUAL]         = {NULL,     NULL,   PRC_NONE},
-  [TKN_EQUAL_EQUAL]   = {NULL,     binary, PRC_EQUALITY},
-  [TKN_GREATER]       = {NULL,     binary, PRC_COMPARISON},
-  [TKN_GREATER_EQUAL] = {NULL,     binary, PRC_COMPARISON},
-  [TKN_LESS]          = {NULL,     binary, PRC_COMPARISON},
-  [TKN_LESS_EQUAL]    = {NULL,     binary, PRC_COMPARISON},
-  [TKN_IDENTIFIER]    = {NULL,     NULL,   PRC_NONE},
-  [TKN_STRING]        = {string,   NULL,   PRC_NONE},
-  [TKN_NUMBER]        = {number,   NULL,   PRC_NONE},
-  [TKN_AND]           = {NULL,     NULL,   PRC_NONE},
-  [TKN_BASE]          = {NULL,     NULL,   PRC_NONE},
-  [TKN_ECHO]          = {NULL,     NULL,   PRC_NONE},
-  [TKN_ELSE]          = {NULL,     NULL,   PRC_NONE},
-  [TKN_FALSE]         = {literal,  NULL,   PRC_NONE},
-  [TKN_FN]            = {NULL,     NULL,   PRC_NONE},
-  [TKN_FOR]           = {NULL,     NULL,   PRC_NONE},
-  [TKN_IF]            = {NULL,     NULL,   PRC_NONE},
-  [TKN_NULL]          = {literal,  NULL,   PRC_NONE},
-  [TKN_OBJ]           = {NULL,     NULL,   PRC_NONE},
-  [TKN_OR]            = {NULL,     NULL,   PRC_NONE},
-  [TKN_RET]           = {NULL,     NULL,   PRC_NONE},
-  [TKN_THIS]          = {NULL,     NULL,   PRC_NONE},
-  [TKN_TRUE]          = {literal,  NULL,   PRC_NONE},
-  [TKN_UNTIL]         = {NULL,     NULL,   PRC_NONE},
-  [TKN_VAR]           = {NULL,     NULL,   PRC_NONE},
-  [TKN_WHILE]         = {NULL,     NULL,   PRC_NONE},
-  [TKN_ERR]           = {NULL,     NULL,   PRC_NONE},
-  [TKN_EOF]           = {NULL,     NULL,   PRC_NONE},
+Rule rules[] = {
+  [TKN_LEFT_PAREN]    = {grouping, NULL,   PREC_NONE},
+  [TKN_RIGHT_PAREN]   = {NULL,     NULL,   PREC_NONE},
+  [TKN_LEFT_BRACKET]    = {NULL,     NULL,   PREC_NONE}, 
+  [TKN_RIGHT_BRACKET]   = {NULL,     NULL,   PREC_NONE},
+  [TKN_COMMA]         = {NULL,     NULL,   PREC_NONE},
+  [TKN_DOT]           = {NULL,     NULL,   PREC_NONE},
+  [TKN_MINUS]         = {unary,    binary, PREC_TERM},
+  [TKN_PLUS]          = {NULL,     binary, PREC_TERM},
+  [TKN_SEMICOLON]     = {NULL,     NULL,   PREC_NONE},
+  [TKN_SLASH]         = {NULL,     binary, PREC_FACTOR},
+  [TKN_STAR]          = {NULL,     binary, PREC_FACTOR},
+  [TKN_BANG]          = {unary,    NULL,   PREC_NONE},
+  [TKN_BANG_EQUAL]    = {NULL,     binary, PREC_EQUALITY},
+  [TKN_EQUAL]         = {NULL,     NULL,   PREC_NONE},
+  [TKN_EQUAL_EQUAL]   = {NULL,     binary, PREC_EQUALITY},
+  [TKN_GREATER]       = {NULL,     binary, PREC_COMPARISON},
+  [TKN_GREATER_EQUAL] = {NULL,     binary, PREC_COMPARISON},
+  [TKN_LESS]          = {NULL,     binary, PREC_COMPARISON},
+  [TKN_LESS_EQUAL]    = {NULL,     binary, PREC_COMPARISON},
+  [TKN_IDENTIFIER]    = {NULL,     NULL,   PREC_NONE},
+  [TKN_STRING]        = {string,   NULL,   PREC_NONE},
+  [TKN_NUMBER]        = {number,   NULL,   PREC_NONE},
+  [TKN_AND]           = {NULL,     NULL,   PREC_NONE},
+  [TKN_BASE]          = {NULL,     NULL,   PREC_NONE},
+  [TKN_ECHO]          = {NULL,     NULL,   PREC_NONE},
+  [TKN_ELSE]          = {NULL,     NULL,   PREC_NONE},
+  [TKN_FALSE]         = {literal,  NULL,   PREC_NONE},
+  [TKN_FN]            = {NULL,     NULL,   PREC_NONE},
+  [TKN_FOR]           = {NULL,     NULL,   PREC_NONE},
+  [TKN_IF]            = {NULL,     NULL,   PREC_NONE},
+  [TKN_NULL]          = {literal,  NULL,   PREC_NONE},
+  [TKN_OBJ]           = {NULL,     NULL,   PREC_NONE},
+  [TKN_OR]            = {NULL,     NULL,   PREC_NONE},
+  [TKN_RET]           = {NULL,     NULL,   PREC_NONE},
+  [TKN_THIS]          = {NULL,     NULL,   PREC_NONE},
+  [TKN_TRUE]          = {literal,  NULL,   PREC_NONE},
+  [TKN_UNTIL]         = {NULL,     NULL,   PREC_NONE},
+  [TKN_VAR]           = {NULL,     NULL,   PREC_NONE},
+  [TKN_WHILE]         = {NULL,     NULL,   PREC_NONE},
+  [TKN_ERR]           = {NULL,     NULL,   PREC_NONE},
+  [TKN_EOF]           = {NULL,     NULL,   PREC_NONE},
 };
 
-static ParseRule* getRule(TokenType type) {
+static Rule* getRule(TokenType type) {
     return &rules[type];
 }
 
-static void parsePrecedence(VM* vm, Scanner* snr, Parser* psr, Precedence prc) {
-    advance(snr, psr);
+static void parsePrecedence(VM* vm, SR* sr, PR* pr, Precedence precedence) {
+    advance(sr, pr);
 
-    ParseFn prefixRule = getRule(psr->previous.type)->prefix;
+    ParseFn prefixRule = getRule(pr->previous.type)->prefix;
     if (prefixRule == NULL) {
-        error(psr, "Expect expression.");
+        error(pr, "Expect expression.");
         return;
     }
-    prefixRule(vm, snr, psr);
+    prefixRule(vm, sr, pr);
 
-    while (prc <= getRule(psr->current.type)->prc) {
-        advance(snr, psr);
-        ParseFn infixRule = getRule(psr->previous.type)->infix;
-        infixRule(vm, snr, psr);
+    while (precedence <= getRule(pr->current.type)->precedence) {
+        advance(sr, pr);
+        ParseFn infixRule = getRule(pr->previous.type)->infix;
+        infixRule(vm, sr, pr);
   }
 }
 
-static void expression(VM* vm, Scanner* snr, Parser* psr) {
-    parsePrecedence(vm, snr, psr, PRC_ASSIGNMENT);
+static void expression(VM* vm, SR* sr, PR* pr) {
+    parsePrecedence(vm, sr, pr, PREC_ASSIGNMENT);
 }
 //-------------------------------------------------------------------------------------------------
 
 
 //-------------------------------------------- COMPILER -------------------------------------------
-bool compile(VM* vm, Chunk* chk, const char* src) {
-    Scanner snr;
-    initScanner(&snr, src);
-    compilingChunk = chk;
-    Parser psr;
-    psr.hadError = false;
-    psr.panicMode = false;
+bool compile(VM* vm, CK* ck, const char* source) {
+    SR sr;
+    initScanner(&sr, source);
+    compilingChunk = ck;
+    PR pr;
+    pr.hadError = false;
+    pr.panicMode = false;
 
-    advance(&snr, &psr);
-    expression(vm, &snr, &psr);
-    consume(&snr, &psr, TKN_EOF, "Expect end of expression.");
-    endCompiler(&psr);
-    return !psr.hadError;
+    advance(&sr, &pr);
+    expression(vm, &sr, &pr);
+    consume(&sr, &pr, TKN_EOF, "Expect end of expression.");
+    endCompiler(&pr);
+    return !pr.hadError;
 }
 //-------------------------------------------------------------------------------------------------

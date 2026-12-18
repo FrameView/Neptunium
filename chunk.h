@@ -1,7 +1,6 @@
 #ifndef np_chunk_h
 #define np_chunk_h
 
-#include "common.h"
 #include "value.h"
 
 typedef enum {
@@ -27,11 +26,11 @@ typedef struct {
     uint8_t* code;
     int* lines;
     ValueArray constants;
-} Chunk;
+} CK;
 
-void initChunk(Chunk* chk);
-void freeChunk(Chunk* chk);
-void writeChunk(Chunk* chk, uint8_t byte, int line);
-int addConstant(Chunk* chk, Value val);
+void initChunk(CK* ck);
+void freeChunk(CK* ck);
+void writeChunk(CK* ck, uint8_t byte, int line);
+int addConstant(CK* ck, Value val);
 
 #endif

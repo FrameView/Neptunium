@@ -4,35 +4,35 @@
 #include "memory.h"
 
 
-void initChunk(Chunk* chk) {
-    chk->count = 0;
-    chk->capacity = 0;
-    chk->code = NULL;
-    chk->lines = NULL;
-    initValueArray(&chk->constants);
+void initChunk(CK* ck) {
+    ck->count = 0;
+    ck->capacity = 0;
+    ck->code = NULL;
+    ck->lines = NULL;
+    initValueArray(&ck->constants);
 }
 
-void freeChunk(Chunk* chk) {
-    FREE_ARRAY(uint8_t, chk->code, chk->capacity);
-    FREE_ARRAY(int, chk->lines, chk->capacity);
-    freeValueArray(&chk->constants);
-    initChunk(chk);
+void freeChunk(CK* ck) {
+    FREE_ARRAY(uint8_t, ck->code, ck->capacity);
+    FREE_ARRAY(int, ck->lines, ck->capacity);
+    freeValueArray(&ck->constants);
+    initChunk(ck);
 }
 
-void writeChunk(Chunk* chk, uint8_t byte, int line) {
-    if (chk->capacity < chk->count + 1) {
-        int oldCapacity = chk->capacity;
-        chk->capacity = GROW_CAPACITY(oldCapacity);
-        chk->code = GROW_ARRAY(uint8_t, chk->code, oldCapacity, chk->capacity);
-        chk->lines = GROW_ARRAY(int, chk->lines, oldCapacity, chk->capacity);
+void writeChunk(CK* ck, uint8_t byte, int line) {
+    if (ck->capacity < ck->count + 1) {
+        int oldCapacity = ck->capacity;
+        ck->capacity = GROW_CAPACITY(oldCapacity);
+        ck->code = GROW_ARRAY(uint8_t, ck->code, oldCapacity, ck->capacity);
+        ck->lines = GROW_ARRAY(int, ck->lines, oldCapacity, ck->capacity);
     }
 
-    chk->code[chk->count] = byte;
-    chk->lines[chk->count] = line;
-    chk->count++;
+    ck->code[ck->count] = byte;
+    ck->lines[ck->count] = line;
+    ck->count++;
 }
 
-int addConstant(Chunk* chk, Value val) {
-    writeValueArray(&chk->constants, val);
-    return chk->constants.count - 1;
+int addConstant(CK* ck, Value val) {
+    writeValueArray(&ck->constants, val);
+    return ck->constants.count - 1;
 }

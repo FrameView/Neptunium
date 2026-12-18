@@ -9,30 +9,30 @@ typedef struct {
     Token previous;
     bool hadError;
     bool panicMode;
-} Parser;
+} PR;
 
 typedef enum {
-    PRC_NONE,
-    PRC_ASSIGNMENT,  // =
-    PRC_OR,          // or
-    PRC_AND,         // and
-    PRC_EQUALITY,    // == !=
-    PRC_COMPARISON,  // < > <= >=
-    PRC_TERM,        // + -
-    PRC_FACTOR,      // * /
-    PRC_UNARY,       // ! -
-    PRC_CALL,        // . ()
-    PRC_PRIMARY
+    PREC_NONE,
+    PREC_ASSIGNMENT,  // =
+    PREC_OR,          // or
+    PREC_AND,         // and
+    PREC_EQUALITY,    // == !=
+    PREC_COMPARISON,  // < > <= >=
+    PREC_TERM,        // + -
+    PREC_FACTOR,      // * /
+    PREC_UNARY,       // ! -
+    PREC_CALL,        // . ()
+    PREC_PRIMARY
 } Precedence;
 
-typedef void (*ParseFn)(VM* vm, Scanner* snr, Parser* psr);
+typedef void (*ParseFn)(VM* vm, SR* sr, PR* pr);
 
 typedef struct {
     ParseFn prefix;
     ParseFn infix;
-    Precedence prc;
-} ParseRule;
+    Precedence precedence;
+} Rule;
 
-bool compile(VM* vm, Chunk* chk, const char* src);
+bool compile(VM* vm, CK* ck, const char* source);
 
 #endif

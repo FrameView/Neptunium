@@ -2,18 +2,18 @@
 
 #include "debug.h"
 
-void disassembleChunk(Chunk* chk, const char* name) {
+void disassembleChunk(CK* ck, const char* name) {
     printf("== %s ==\n", name);
 
-    for (int offset = 0; offset < chk->count;) {
-        offset = disassembleInstruction(chk, offset);
+    for (int offset = 0; offset < ck->count;) {
+        offset = disassembleInstruction(ck, offset);
     }
 }
 
-static int constantInstruction(const char* name, Chunk* chk, int offset) {
-    uint8_t constant = chk->code[offset + 1];
+static int constantInstruction(const char* name, CK* ck, int offset) {
+    uint8_t constant = ck->code[offset + 1];
     printf("%-16s %4d '", name, constant);
-    printValue(chk->constants.values[constant]);
+    printValue(ck->constants.values[constant]);
     printf("'\n");
     return offset + 2;
 }
@@ -23,18 +23,18 @@ static int simpleInstruction(const char* name, int offset) {
     return offset + 1;
 }
 
-int disassembleInstruction(Chunk* chk, int offset) {
+int disassembleInstruction(CK* ck, int offset) {
     printf("%04d ", offset);
-    if (offset > 0 && chk->lines[offset] == chk->lines[offset - 1]) {
+    if (offset > 0 && ck->lines[offset] == ck->lines[offset - 1]) {
         printf("   | ");
     } else {
-        printf("%4d ", chk->lines[offset]);
+        printf("%4d ", ck->lines[offset]);
     }
 
-    uint8_t instruction = chk->code[offset];
+    uint8_t instruction = ck->code[offset];
     switch (instruction) {
         case OP_CST:
-            return constantInstruction("OP_CST", chk, offset);
+            return constantInstruction("OP_CST", ck, offset);
         case OP_NLL:
             return simpleInstruction("OP_NLL", offset);
         case OP_TRU:

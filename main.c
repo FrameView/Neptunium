@@ -47,9 +47,9 @@ static char* readFile(const char* path) {
 }
 
 static void runFile(VM* vm, const char* path) {
-    char* src = readFile(path);
-    InterpretResult result = interpret(vm, src);
-    free(src);
+    char* source = readFile(path);
+    InterpretResult result = interpret(vm, source);
+    free(source);
 
     if (result == INTERPRET_COMPILE_ERROR) exit(65);
     if (result == INTERPRET_RUNTIME_ERROR) exit(70);

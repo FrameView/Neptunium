@@ -4,7 +4,7 @@
 typedef enum {
     // Single-character tokens.
     TKN_LEFT_PAREN, TKN_RIGHT_PAREN,
-    TKN_LEFT_BRACE, TKN_RIGHT_BRACE,
+    TKN_LEFT_BRACKET, TKN_RIGHT_BRACKET,
     TKN_COMMA, TKN_DOT, TKN_MINUS, TKN_PLUS,
     TKN_SEMICOLON, TKN_SLASH, TKN_STAR,
     // One or two character tokens.
@@ -35,7 +35,7 @@ typedef struct {
     const char* start;
     const char* current;
     int line;
-} Scanner;
+} SR;
 
 typedef struct {
     TokenType type;
@@ -44,7 +44,7 @@ typedef struct {
     int line;
 } Token;
 
-void initScanner(Scanner* snr, const char* src);
-Token scanToken(Scanner* snr);
+void initScanner(SR* sr, const char* source);
+Token scanToken(SR* sr);
 
 #endif

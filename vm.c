@@ -6,7 +6,6 @@
 #include "compiler.h"
 #include "debug.h"
 #include "object.h"
-#include "vm.h"
 
 static void resetStack(VM* vm) {
     vm->stackTop = vm->stack;
@@ -19,8 +18,8 @@ static void runtimeError(VM* vm, const char* format, ...) {
     va_end(args);
     fputs("\n", stderr);
 
-    size_t instruction = vm->ip - vm->chk->code - 1;
-    int line = vm->chk->lines[instruction];
+    size_t instruction = vm->ip - vm->ck->code - 1;
+    int line = vm->ck->lines[instruction];
     fprintf(stderr, "[line %d] in script\n", line);
     resetStack(vm);
 }
@@ -28,9 +27,11 @@ static void runtimeError(VM* vm, const char* format, ...) {
 void initVirtualMachine(VM* vm) {
     resetStack(vm);
     vm->objects = NULL;
+    initHashTable(&vm->strings);
 }
 
 void freeVirtualMachine(VM* vm) {
+    freeHashTable(&vm->strings);
     freeObjects(vm);
 }
 
@@ -58,7 +59,7 @@ static void concatenate(VM* vm) {
 
 static InterpretResult run(VM* vm) {
     #define READ_BYTE() (*vm->ip++)
-    #define READ_CONSTANT() (vm->chk->constants.values[READ_BYTE()])
+    #define READ_CONSTANT() (vm->ck->constants.values[READ_BYTE()])
     #define BINARY_OP(valueType, op) \
             do { \
                 if (!IS_NUMBER(peek(vm, 0)) || !IS_NUMBER(peek(vm, 1))) { \
@@ -79,7 +80,7 @@ static InterpretResult run(VM* vm) {
                 printf(" ]");
             }
             printf("\n");
-            disassembleInstruction(vm->chk, (int)(vm->ip - vm->chk->code));
+            disassembleInstruction(vm->ck, (int)(vm->ip - vm->ck->code));
         #endif    
 
         uint8_t instruction;
@@ -135,21 +136,21 @@ static InterpretResult run(VM* vm) {
     #undef BINARY_OP
 }
 
-InterpretResult interpret(VM* vm, const char* src) {
-    Chunk chk;
-    initChunk(&chk);
+InterpretResult interpret(VM* vm, const char* source) {
+    CK ck;
+    initChunk(&ck);
 
-    if (!compile(vm, &chk, src)) {
-        freeChunk(&chk);
+    if (!compile(vm, &ck, source)) {
+        freeChunk(&ck);
         return INTERPRET_COMPILE_ERROR;
     }
 
-    vm->chk = &chk;
-    vm->ip = vm->chk->code;
+    vm->ck = &ck;
+    vm->ip = vm->ck->code;
 
     InterpretResult result = run(vm);
 
-    freeChunk(&chk);
+    freeChunk(&ck);
     return result;
 }
 
