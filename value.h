@@ -1,5 +1,5 @@
-#ifndef np_value_h
-#define np_value_h
+#ifndef islet_value_h
+#define islet_value_h
 
 #include "common.h"
 

@@ -1,5 +1,5 @@
-#ifndef np_scanner_h
-#define np_scanner_h
+#ifndef islet_scanner_h
+#define islet_scanner_h
 
 typedef enum {
     // Single-character tokens.

@@ -1,5 +1,5 @@
-#ifndef np_vm_h
-#define np_vm_h
+#ifndef islet_vm_h
+#define islet_vm_h
 
 #include "chunk.h"
 #include "htable.h"

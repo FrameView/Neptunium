@@ -1,5 +1,5 @@
-#ifndef np_debug_h
-#define np_debug_h
+#ifndef islet_debug_h
+#define islet_debug_h
 
 #include "chunk.h"
 

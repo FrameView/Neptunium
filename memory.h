@@ -1,5 +1,5 @@
-#ifndef np_memory_h
-#define np_memory_h
+#ifndef islet_memory_h
+#define islet_memory_h
 
 #include "vm.h"
 

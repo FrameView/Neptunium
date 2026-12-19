@@ -1,5 +1,5 @@
-#ifndef np_chunk_h
-#define np_chunk_h
+#ifndef islet_chunk_h
+#define islet_chunk_h
 
 #include "value.h"
 

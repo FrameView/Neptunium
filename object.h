@@ -1,5 +1,5 @@
-#ifndef np_object_h
-#define np_object_h
+#ifndef islet_object_h
+#define islet_object_h
 
 #include "vm.h"
 

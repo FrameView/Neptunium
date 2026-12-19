@@ -1,5 +1,5 @@
-#ifndef np_compiler_h
-#define np_compiler_h
+#ifndef islet_compiler_h
+#define islet_compiler_h
 
 #include "vm.h"
 #include "scanner.h"

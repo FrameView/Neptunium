@@ -1,5 +1,5 @@
-#ifndef np_htable_h
-#define np_htable_h
+#ifndef islet_htable_h
+#define islet_htable_h
 
 #include "value.h"
 

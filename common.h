@@ -1,5 +1,5 @@
-#ifndef np_common_h
-#define np_common_h
+#ifndef islet_common_h
+#define islet_common_h
 
 #include <stdbool.h>
 #include <stddef.h>
